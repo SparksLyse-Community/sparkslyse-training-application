@@ -1,4 +1,5 @@
 # SparksLyse Training
+# VERSION ALPHA
 
 App de bureau pour entraîner un modèle SparksLyse à plusieurs. Tu l'installes, tu cliques sur « Rejoindre l'entraînement », et ta carte graphique travaille avec celles des autres contributeurs grâce à [hivemind](https://github.com/learning-at-home/hivemind). Si ton PC se coupe, les autres continuent et l'état du modèle reste sauvegardé.
 
