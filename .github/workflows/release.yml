@@ -1,0 +1,106 @@
+name: Release
+
+# Une étiquette v0.1.0 construit l'app Linux et Windows, le rootfs WSL et l'image du gardien,
+# puis crée une release GitHub en brouillon.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  rootfs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: wsl/build-rootfs.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rootfs
+          path: dist/*
+
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            uv: uv-x86_64-unknown-linux-gnu.tar.gz
+            bundles: appimage,deb,rpm
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            uv: uv-x86_64-pc-windows-msvc.zip
+            bundles: nsis
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+      - name: Dépendances système
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: uv embarqué
+        run: |
+          mkdir -p src-tauri/binaries
+          curl -LsSf -o "/tmp/${{ matrix.uv }}" "https://github.com/astral-sh/uv/releases/download/0.9.30/${{ matrix.uv }}"
+          if [[ "${{ matrix.uv }}" == *.zip ]]; then
+            unzip -o "/tmp/${{ matrix.uv }}" uv.exe -d /tmp/uv
+            cp /tmp/uv/uv.exe "src-tauri/binaries/uv-${{ matrix.target }}.exe"
+          else
+            tar -xzf "/tmp/${{ matrix.uv }}" -C /tmp
+            cp /tmp/uv-${{ matrix.target }}/uv "src-tauri/binaries/uv-${{ matrix.target }}"
+          fi
+      - run: npm ci
+      - run: npx tauri build --bundles ${{ matrix.bundles }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ runner.os }}
+          path: |
+            app/src-tauri/target/release/bundle/appimage/*.AppImage
+            app/src-tauri/target/release/bundle/deb/*.deb
+            app/src-tauri/target/release/bundle/rpm/*.rpm
+            app/src-tauri/target/release/bundle/nsis/*.exe
+
+  gardien:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/gardien:${GITHUB_REF_NAME}"
+          docker build -f gardien/Dockerfile -t "$image" .
+          docker push "$image"
+
+  release:
+    needs: [rootfs, app]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: out/**/*

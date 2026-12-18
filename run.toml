@@ -1,0 +1,52 @@
+# Réglages communs à tous les pairs d'un même run.
+# Tous les pairs d'un run doivent avoir le même fichier, sauf [run].initial_peers
+# qu'on peut compléter. Changer [model] ou [optim] impose un nouveau run.id.
+
+[run]
+id = "sparkslyse-336m-v1"
+# Multiaddr du gardien sur marvideo.fr, à remplir au déploiement :
+# "/dns4/marvideo.fr/tcp/31337/p2p/<PeerID affiché par sparkslyse-gardien>"
+initial_peers = []
+
+[model]
+preset = "336m"
+tokenizer = "SparksLyse-Community/SparksLyse-336M-Instruct"
+tokenizer_subfolder = "tokenizer"
+
+[data]
+dataset = "wikimedia/wikipedia"
+subsets = ["20231101.fr", "20231101.en"]
+seq_len = 512
+
+[optim]
+target_batch_size = 4096        # séquences par époque collective, soit 2M tokens
+lr = 3e-4
+min_lr_ratio = 0.02
+adam_betas = [0.9, 0.95]
+max_grad_norm = 1.0
+weight_decay = 0.1
+warmup_epochs = 50
+total_epochs = 2400             # environ 5 milliards de tokens
+matchmaking_time = 15.0
+averaging_timeout = 120.0
+
+[checkpoint]
+local_every = 10                # époques collectives entre deux sauvegardes locales
+keep_local = 2
+
+[gardien]
+save_every = 5
+keep = 5
+hub_repo = "SparksLyse-Community/SparksLyse-336M-hivemind"
+push_every_minutes = 60
+# true : le Hub ne garde que le dernier envoi (≈ 5,5 Go). false : tout l'historique, ≈ 130 Go par jour
+hub_squash = true
+status_port = 8080
+
+[app]
+# Adresse publique de /status.json du gardien (courbe de loss de tout le run).
+# Vide : l'app trace seulement les époques vues depuis son lancement.
+status_url = ""
+# Rootfs de la distro WSL, publié par la CI (.github/workflows/release.yml, wsl/build-rootfs.sh).
+# À remplir quand le dépôt GitHub de l'app existe.
+rootfs_url = ""

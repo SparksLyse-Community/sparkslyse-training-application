@@ -1,0 +1,20 @@
+[project]
+name = "sparkslyse-spike"
+version = "0.0.0"
+description = "Phase 0 : vérifier que Hivemind tient la route avant d'écrire le worker"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "torch>=2.8,<2.16",          # 2.16 a retiré torch.jit.script, utilisé par hivemind 1.1.12
+    "hivemind",
+]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }

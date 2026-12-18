@@ -1,0 +1,29 @@
+# Run minuscule pour les tests : tourne sur CPU en quelques secondes par époque.
+[run]
+id = "sparkslyse-test"
+initial_peers = []
+
+[model]
+preset = "debug"
+
+[data]
+seq_len = 64
+
+[optim]
+target_batch_size = 256
+lr = 3e-3
+warmup_epochs = 2
+total_epochs = 500
+matchmaking_time = 2.0
+averaging_timeout = 15.0
+
+[checkpoint]
+local_every = 3
+keep_local = 2
+
+[gardien]
+save_every = 2
+keep = 3
+hub_repo = ""
+push_every_minutes = 60
+status_port = 0

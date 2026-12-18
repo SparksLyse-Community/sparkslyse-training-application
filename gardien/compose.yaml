@@ -1,0 +1,20 @@
+# Sur marvideo.fr :
+#   cp gardien/.env.example gardien/.env   # puis y mettre HF_TOKEN
+#   docker compose -f gardien/compose.yaml up -d --build
+#   docker compose -f gardien/compose.yaml logs gardien | grep p2p   # multiaddr à mettre dans run.toml
+services:
+  gardien:
+    build:
+      context: ..
+      dockerfile: gardien/Dockerfile
+    restart: unless-stopped
+    # Réseau de l'hôte : libp2p doit voir la vraie adresse publique pour servir de relais
+    network_mode: host
+    env_file: .env
+    command: ["--announce", "/dns4/marvideo.fr/tcp/31337", "/dns4/marvideo.fr/udp/31337/quic", "--status-port", "8080"]
+    volumes:
+      - gardien-data:/data
+    stop_grace_period: 2m   # laisse le temps d'écrire le dernier checkpoint
+
+volumes:
+  gardien-data:

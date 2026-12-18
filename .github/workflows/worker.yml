@@ -1,0 +1,26 @@
+name: Worker
+
+on:
+  push:
+    paths: ["worker/**", "run.toml", ".github/workflows/worker.yml"]
+  pull_request:
+    paths: ["worker/**", "run.toml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Environnement
+        run: |
+          uv venv --python 3.11 .venv
+          uv pip install --python .venv --torch-backend cpu -e . pytest
+      - name: Tests unitaires
+        run: .venv/bin/pytest -q
+      - name: Essaim local (gardien + 4 workers, kill -9)
+        run: .venv/bin/pytest -q -m swarm -s
+        timeout-minutes: 15

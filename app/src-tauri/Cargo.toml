@@ -1,0 +1,32 @@
+[package]
+name = "sparkslyse-training"
+version = "0.1.0"
+description = "Prête ta carte graphique à l'entraînement de SparksLyse"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "sparkslyse_training_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+ureq = { version = "2", features = ["json"] }
+fs4 = "0.13"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
