@@ -56,17 +56,23 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
-      - name: uv embarqué
+      - name: uv embarqué (Linux)
+        if: runner.os == 'Linux'
         run: |
           mkdir -p src-tauri/binaries
-          curl -LsSf -o "/tmp/${{ matrix.uv }}" "https://github.com/astral-sh/uv/releases/download/0.9.30/${{ matrix.uv }}"
-          if [[ "${{ matrix.uv }}" == *.zip ]]; then
-            unzip -o "/tmp/${{ matrix.uv }}" uv.exe -d /tmp/uv
-            cp /tmp/uv/uv.exe "src-tauri/binaries/uv-${{ matrix.target }}.exe"
-          else
-            tar -xzf "/tmp/${{ matrix.uv }}" -C /tmp
-            cp /tmp/uv-${{ matrix.target }}/uv "src-tauri/binaries/uv-${{ matrix.target }}"
-          fi
+          curl -LsSf -o "$RUNNER_TEMP/uv.tar.gz" "https://github.com/astral-sh/uv/releases/download/0.9.30/${{ matrix.uv }}"
+          tar -xzf "$RUNNER_TEMP/uv.tar.gz" -C "$RUNNER_TEMP"
+          cp "$RUNNER_TEMP/uv-${{ matrix.target }}/uv" "src-tauri/binaries/uv-${{ matrix.target }}"
+      - name: uv embarqué (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src-tauri/binaries | Out-Null
+          $zip = Join-Path $env:RUNNER_TEMP 'uv.zip'
+          $out = Join-Path $env:RUNNER_TEMP 'uv'
+          Invoke-WebRequest -Uri "https://github.com/astral-sh/uv/releases/download/0.9.30/${{ matrix.uv }}" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $out -Force
+          Copy-Item (Join-Path $out 'uv.exe') "src-tauri/binaries/uv-${{ matrix.target }}.exe"
       - run: npm ci
       - run: npx tauri build --bundles ${{ matrix.bundles }}
       - uses: actions/upload-artifact@v4
